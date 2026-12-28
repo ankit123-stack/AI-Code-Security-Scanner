@@ -3,6 +3,8 @@ import cors from "cors";
 import helmet from "helmet";
 import projectRoutes from "./routes/projectRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import scanRoutes from "./routes/scanRoutes.js";
+import findingRoutes from "./routes/findingRoutes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
@@ -20,6 +22,8 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/projects", projectRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/scans", scanRoutes);
+app.use("/api/findings", findingRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

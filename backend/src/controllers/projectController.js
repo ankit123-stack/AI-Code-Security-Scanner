@@ -1,18 +1,8 @@
 import pool from "../config/db.js";
+import { parsePositiveIntId } from "../utils/validators.js";
 
 const MAX_NAME_LENGTH = 255;
 const MAX_DESCRIPTION_LENGTH = 2000;
-
-const parsePositiveIntId = (rawId) => {
-    if (!/^\d+$/.test(rawId)) {
-        return null;
-    }
-    const parsed = Number(rawId);
-    if (!Number.isSafeInteger(parsed) || parsed <= 0) {
-        return null;
-    }
-    return parsed;
-};
 
 /**
  * POST /api/projects

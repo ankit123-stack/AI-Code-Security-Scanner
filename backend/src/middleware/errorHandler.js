@@ -1,3 +1,5 @@
+import multer from "multer";
+
 export const notFoundHandler = (req, res) => {
     return res.status(404).json({
         success: false,
@@ -15,6 +17,20 @@ export const errorHandler = (err, req, res, next) => {
         return res.status(400).json({
             success: false,
             message: "Invalid JSON payload",
+        });
+    }
+
+    // Multer upload errors
+    if (err instanceof multer.MulterError) {
+        if (err.code === "LIMIT_FILE_SIZE") {
+            return res.status(413).json({
+                success: false,
+                message: "Uploaded file exceeds the 20MB size limit.",
+            });
+        }
+        return res.status(400).json({
+            success: false,
+            message: err.message || "File upload error",
         });
     }
 
@@ -47,11 +63,13 @@ export const errorHandler = (err, req, res, next) => {
         });
     }
 
-    console.error("Unhandled error:", err);
-
     const statusCode = err.statusCode || err.status || 500;
     const message =
         statusCode < 500 ? err.message : "Internal server error";
+
+    if (statusCode >= 500) {
+        console.error("Unhandled error:", err);
+    }
 
     return res.status(statusCode).json({
         success: false,
