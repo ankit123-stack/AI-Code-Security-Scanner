@@ -41,6 +41,24 @@ export function ScanStatusBadge({ status }) {
   );
 }
 
+export function SeverityBadge({ severity }) {
+  const styles = {
+    Error: "border-rose-500/40 bg-rose-500/15 text-rose-300",
+    Warning: "border-amber-500/40 bg-amber-500/15 text-amber-300",
+    Info: "border-sky-500/40 bg-sky-500/15 text-sky-300",
+  };
+
+  const cls = styles[severity] || "border-slate-600/50 bg-slate-500/15 text-slate-300";
+
+  return (
+    <span
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold ${cls}`}
+    >
+      {severity || "Unknown"}
+    </span>
+  );
+}
+
 export function ErrorBanner({ title = "Something went wrong", message, errors, onRetry }) {
   return (
     <div

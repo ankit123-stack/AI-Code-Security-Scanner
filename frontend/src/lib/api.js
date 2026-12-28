@@ -112,3 +112,15 @@ export async function updateFindingStatus(findingId, status) {
     body: JSON.stringify({ status }),
   });
 }
+
+export async function getFindingAiInsight(findingId) {
+  return request(`/findings/${encodeURIComponent(findingId)}/ai-insight`);
+}
+
+export async function generateFindingAiInsight(findingId, { force = false } = {}) {
+  const query = force ? "?force=true" : "";
+  return request(`/findings/${encodeURIComponent(findingId)}/ai-insight${query}`, {
+    method: "POST",
+    body: force ? JSON.stringify({ force: true }) : undefined,
+  });
+}
