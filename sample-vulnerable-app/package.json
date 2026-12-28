@@ -1,0 +1,11 @@
+{
+  "name": "sample-vulnerable-app",
+  "version": "1.0.0",
+  "description": "Intentionally vulnerable Express app for demonstrating SentinelScan static analysis and AI remediation.",
+  "main": "index.js",
+  "type": "module",
+  "dependencies": {
+    "express": "^5.0.0",
+    "pg": "^8.13.0"
+  }
+}

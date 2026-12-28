@@ -1,6 +1,10 @@
+import { redactSecretsWithCount } from "../utils/secretRedactor.js";
+
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 const DEFAULT_OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free";
 const LLM_TIMEOUT_MS = 30_000;
+const DEFAULT_MAX_RETRIES = 2;
+const DEFAULT_BASE_DELAY_MS = 800;
 
 const PLACEHOLDER_KEYS = new Set([
     "your_google_ai_studio_key_here",
@@ -75,22 +79,33 @@ export const getLlmConfig = () => {
 };
 
 const buildUserPrompt = (finding) => {
-    return [
-        "Analyze the following static analysis finding and return the remediation JSON.",
-        "",
-        `<finding_metadata>`,
-        `Rule ID: ${finding.rule_id}`,
-        `Title: ${finding.title}`,
-        `Severity: ${finding.severity}`,
-        `File Path: ${finding.file_path}`,
-        `Line Number: ${finding.line_number ?? "N/A"}`,
-        `Description: ${finding.description || "N/A"}`,
-        `</finding_metadata>`,
-        "",
-        `<untrusted_code_snippet>`,
-        finding.code_snippet || "No code snippet available.",
-        `</untrusted_code_snippet>`,
-    ].join("\n");
+    const safeDescription = redactSecretsWithCount(
+        finding.description || "N/A"
+    ).redactedText;
+    const { redactedText: safeSnippet, redactionCount } =
+        redactSecretsWithCount(
+            finding.code_snippet || "No code snippet available."
+        );
+
+    return {
+        redactionCount,
+        userPrompt: [
+            "Analyze the following static analysis finding and return the remediation JSON.",
+            "",
+            `<finding_metadata>`,
+            `Rule ID: ${finding.rule_id}`,
+            `Title: ${finding.title}`,
+            `Severity: ${finding.severity}`,
+            `File Path: ${finding.file_path}`,
+            `Line Number: ${finding.line_number ?? "N/A"}`,
+            `Description: ${safeDescription}`,
+            `</finding_metadata>`,
+            "",
+            `<untrusted_code_snippet>`,
+            safeSnippet,
+            `</untrusted_code_snippet>`,
+        ].join("\n"),
+    };
 };
 
 const stripMarkdownFences = (text) => {
@@ -262,24 +277,70 @@ const callOpenRouter = async ({ apiKey, model, userPrompt, fetchImpl }) => {
     return text;
 };
 
+const defaultSleep = (ms) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
+const isRetryableError = (err) => {
+    const status = err?.statusCode;
+    return status === 429 || status === 502 || status === 503 || status === 504;
+};
+
+/**
+ * Retry transient LLM failures (HTTP 429 rate limits, 502/503/504 upstream errors)
+ * using exponential backoff with jitter.
+ */
+export const callWithBackoff = async (
+    fn,
+    {
+        maxRetries = DEFAULT_MAX_RETRIES,
+        baseDelayMs = DEFAULT_BASE_DELAY_MS,
+        sleepImpl = defaultSleep,
+    } = {}
+) => {
+    let lastError;
+    for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+        try {
+            return await fn();
+        } catch (err) {
+            lastError = err;
+            if (attempt >= maxRetries || !isRetryableError(err)) {
+                throw err;
+            }
+            const jitter = Math.floor(Math.random() * 200);
+            const delayMs = baseDelayMs * 2 ** attempt + jitter;
+            await sleepImpl(delayMs);
+        }
+    }
+    throw lastError;
+};
+
 /**
  * Generate a structured security insight & fix recommendation for a finding
  * using the configured LLM provider (Gemini or OpenRouter).
  *
- * `fetchImpl` can be injected for automated testing.
+ * `fetchImpl` and `sleepImpl` can be injected for automated testing.
  */
-export const generateSecurityInsight = async (finding, { fetchImpl = fetch } = {}) => {
+export const generateSecurityInsight = async (
+    finding,
+    { fetchImpl = fetch, sleepImpl = defaultSleep, maxRetries = DEFAULT_MAX_RETRIES } = {}
+) => {
     const config = getLlmConfig();
-    const userPrompt = buildUserPrompt(finding);
+    const { userPrompt, redactionCount } = buildUserPrompt(finding);
 
-    const rawText =
+    const invokeProvider = () =>
         config.provider === "gemini"
-            ? await callGemini({ ...config, userPrompt, fetchImpl })
-            : await callOpenRouter({ ...config, userPrompt, fetchImpl });
+            ? callGemini({ ...config, userPrompt, fetchImpl })
+            : callOpenRouter({ ...config, userPrompt, fetchImpl });
+
+    const rawText = await callWithBackoff(invokeProvider, {
+        maxRetries,
+        sleepImpl,
+    });
 
     return {
         provider: config.provider,
         model: config.model,
+        redactions_applied: redactionCount,
         ...parseInsightJson(rawText),
     };
 };
