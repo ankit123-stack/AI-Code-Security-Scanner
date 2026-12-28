@@ -51,6 +51,11 @@ export const runSemgrepCli = async (targetDir) => {
             timeout: SEMGREP_TIMEOUT_MS,
             maxBuffer: SEMGREP_MAX_BUFFER_BYTES,
             windowsHide: true,
+            env: {
+                ...process.env,
+                PYTHONUTF8: "1",
+                PYTHONIOENCODING: "utf-8",
+            },
         });
         stdout = result.stdout;
         stderr = result.stderr;
