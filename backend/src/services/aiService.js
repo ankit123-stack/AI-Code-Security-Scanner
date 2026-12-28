@@ -1,7 +1,7 @@
 import { redactSecretsWithCount } from "../utils/secretRedactor.js";
 
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
-const DEFAULT_OPENROUTER_MODEL = "meta-llama/llama-3.3-70b-instruct:free";
+const DEFAULT_OPENROUTER_MODEL = "openrouter/free";
 const LLM_TIMEOUT_MS = 30_000;
 const DEFAULT_MAX_RETRIES = 2;
 const DEFAULT_BASE_DELAY_MS = 800;
@@ -25,12 +25,14 @@ const SYSTEM_PROMPT = [
 const createConfigError = (message) => {
     const err = new Error(message);
     err.statusCode = 503;
+    err.expose = true;
     return err;
 };
 
 const createUpstreamError = (message, statusCode = 502) => {
     const err = new Error(message);
     err.statusCode = statusCode;
+    err.expose = true;
     return err;
 };
 

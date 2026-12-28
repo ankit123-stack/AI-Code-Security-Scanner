@@ -65,7 +65,9 @@ export const errorHandler = (err, req, res, next) => {
 
     const statusCode = err.statusCode || err.status || 500;
     const message =
-        statusCode < 500 ? err.message : "Internal server error";
+        statusCode < 500 || err.expose === true
+            ? err.message
+            : "Internal server error";
 
     if (statusCode >= 500) {
         console.error("Unhandled error:", err);

@@ -56,9 +56,13 @@ export default function UploadScanCard({ projectId, onScanComplete }) {
       setElapsedSeconds((prev) => prev + 1);
     }, 1000);
 
+    let consecutiveErrors = 0;
+
     const pollOnce = async () => {
       try {
         const updated = await getScanById(activeScan.id);
+        consecutiveErrors = 0;
+        setError(null);
         setActiveScan(updated);
 
         if (updated.status === "Completed" || updated.status === "Failed") {
@@ -68,8 +72,11 @@ export default function UploadScanCard({ projectId, onScanComplete }) {
           }
         }
       } catch (err) {
-        setError(err.message || "Failed to poll scan status.");
-        stopPolling();
+        consecutiveErrors += 1;
+        if (consecutiveErrors >= 3) {
+          setError(err.message || "Failed to poll scan status.");
+          stopPolling();
+        }
       }
     };
 
