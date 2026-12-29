@@ -7,10 +7,34 @@ import scanRoutes from "./routes/scanRoutes.js";
 import findingRoutes from "./routes/findingRoutes.js";
 import { notFoundHandler, errorHandler } from "./middleware/errorHandler.js";
 
+const DEFAULT_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "https://ai-code-security-scanner-5.onrender.com",
+];
+
+const envOrigins = (process.env.CORS_ORIGINS || process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+
+const allowedOrigins = new Set([...DEFAULT_ALLOWED_ORIGINS, ...envOrigins]);
+
 const app = express();
 
 app.use(helmet());
-app.use(cors());
+app.use(
+    cors({
+        origin: (origin, callback) => {
+            // Allow server-to-server requests (curl, health checks) and whitelisted browser origins.
+            if (!origin || allowedOrigins.has(origin.replace(/\/+$/, ""))) {
+                return callback(null, true);
+            }
+            return callback(null, false);
+        },
+        methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization"],
+    })
+);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/", (req, res) => {

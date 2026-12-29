@@ -54,7 +54,21 @@ function NavLinksFallback() {
   );
 }
 
+function getApiBadgeLabel() {
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+  try {
+    const parsed = new URL(apiUrl);
+    if (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") {
+      return `API :${parsed.port || "5000"}`;
+    }
+    return "API Live";
+  } catch {
+    return "API Live";
+  }
+}
+
 export default function Navbar() {
+  const apiLabel = getApiBadgeLabel();
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-[#070b14]/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
@@ -91,7 +105,7 @@ export default function Navbar() {
 
         <div className="hidden items-center gap-2 rounded-full border border-slate-800 bg-slate-900/70 px-3 py-1 text-xs text-slate-400 sm:flex">
           <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]" />
-          <span className="font-mono">API :5000</span>
+          <span className="font-mono">{apiLabel}</span>
         </div>
       </div>
     </header>

@@ -30,7 +30,7 @@ async function request(path, options = {}) {
     });
   } catch {
     throw new ApiError(
-      "Unable to reach the backend API. Make sure the Express server is running on http://localhost:5000.",
+      `Unable to reach the backend API (${API_BASE_URL}). Please verify the backend service is running.`,
       { status: 0 }
     );
   }
