@@ -1,6 +1,18 @@
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
-).replace(/\/+$/, "");
+const DEFAULT_LOCAL_API_URL = "http://localhost:5000/api";
+const DEFAULT_PROD_API_URL = "https://ai-code-security-scanner-3.onrender.com/api";
+
+function resolveApiBaseUrl() {
+  if (process.env.NEXT_PUBLIC_API_URL) {
+    return process.env.NEXT_PUBLIC_API_URL.replace(/\/+$/, "");
+  }
+  if (
+    typeof window !== "undefined" &&
+    window.location.hostname === "ai-code-security-scanner-5.onrender.com"
+  ) {
+    return DEFAULT_PROD_API_URL;
+  }
+  return DEFAULT_LOCAL_API_URL;
+}
 
 export class ApiError extends Error {
   constructor(message, { status = 0, errors = null, payload = null } = {}) {
@@ -13,7 +25,8 @@ export class ApiError extends Error {
 }
 
 async function request(path, options = {}) {
-  const url = `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  const apiBaseUrl = resolveApiBaseUrl();
+  const url = `${apiBaseUrl}${path.startsWith("/") ? path : `/${path}`}`;
   const isFormData = options.body instanceof FormData;
 
   const headers = {
@@ -30,7 +43,7 @@ async function request(path, options = {}) {
     });
   } catch {
     throw new ApiError(
-      `Unable to reach the backend API (${API_BASE_URL}). Please verify the backend service is running.`,
+      `Unable to reach the backend API (${apiBaseUrl}). Please verify the backend service is running.`,
       { status: 0 }
     );
   }
