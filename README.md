@@ -22,7 +22,7 @@ flowchart LR
 ### Tech Stack
 - **Backend**: Node.js (ESM), Express 5, PostgreSQL (`pg`), `multer` (20 MB `.zip` uploads), `adm-zip` (safe extraction), `helmet`, `cors`, `dotenv`
 - **Static Analysis**: Semgrep CLI (`p/javascript`, `p/nodejs`, `p/secrets`) invoked via `child_process.execFile` (`shell: false`)
-- **AI Remediation**: Google Gemini (`gemini-2.5-flash`) or OpenRouter (`meta-llama/llama-3.3-70b-instruct:free`) via native `fetch`
+- **AI Remediation**: Google Gemini (`gemini-2.5-flash`) or OpenRouter (`openrouter/free` auto-router) via native `fetch`
 - **Frontend**: Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS v4
 
 See **[AI_DESIGN.md](./AI_DESIGN.md)** for the full prompt engineering, secret redaction, JSON validation, caching, and exponential backoff design.
@@ -159,6 +159,8 @@ All responses follow a consistent JSON envelope (`{ "success": true, "data": ...
 | `PATCH` | `/api/findings/:id` | Update finding triage status (`{ "status": "Open" \| "Resolved" \| "Ignored" }`) |
 | `GET` | `/api/findings/:id/ai-insight` | Retrieve cached AI insight for a finding (`404` if not yet generated) |
 | `POST` | `/api/findings/:id/ai-insight` | Generate AI explanation & fix (or return cached insight). Pass `?force=true` or `{ "force": true }` to regenerate |
+
+> **Design note on AI routes:** Instead of splitting into separate `/ai/explain`, `/ai/fix`, and `/ai` endpoints, SentinelScan combines `explanation`, `impact`, `fixed_code`, and `fix_rationale` into one structured JSON call (`POST /api/findings/:id/ai-insight`) with `GET /api/findings/:id/ai-insight` for cache reads. This cuts free-tier LLM rate-limit usage in half and keeps the explanation and suggested fix consistent.
 
 ---
 

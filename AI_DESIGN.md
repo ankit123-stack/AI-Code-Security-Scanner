@@ -11,7 +11,7 @@ Configured via `backend/.env` (`LLM_PROVIDER`):
 | Provider | Env Key | Default Model | Transport |
 | --- | --- | --- | --- |
 | `gemini` | `GEMINI_API_KEY` | `gemini-2.5-flash` | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` with `x-goog-api-key` header (key is never placed in URL query params) |
-| `openrouter` | `OPENROUTER_API_KEY` | `meta-llama/llama-3.3-70b-instruct:free` | `POST https://openrouter.ai/api/v1/chat/completions` with `Authorization: Bearer {key}` header |
+| `openrouter` | `OPENROUTER_API_KEY` | `openrouter/free` | `POST https://openrouter.ai/api/v1/chat/completions` with `Authorization: Bearer {key}` header |
 
 Both providers use native Node.js `fetch` with a **30-second timeout** (`AbortController`).
 
